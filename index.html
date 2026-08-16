@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0,user-scalable=no">
+    <title>安全检测</title>
+</head>
+<body>
+<script>
+const ALLOW_URLS = '';//逗号分隔
+const LOADER_SHOW = 2;//动画
+const FAKE_PAGE_STYLE = 1;//404
+</script>
+<script>
+// ==============================================
+// 所有 CSS + HTML 全部写在 JS 里
+// ==============================================
+document.write(`<style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            width:100vw;
+            height:100vh;
+            background:#ffffff;
+            font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+            overflow: hidden;
+        }
+        .loader-box{
+            width:100vw;
+            height:100vh;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            background:#ffffff;
+        }
+
+        /* 玄幻科幻 · 多层流光旋转光环 */
+        .magic-loader {
+            width: 64px;
+            height: 64px;
+            position: relative;
+        }
+        .magic-loader div {
+            position: absolute;
+            border-radius: 50%;
+            box-sizing: border-box;
+            opacity: 0.8;
+        }
+
+        /* 外环 - 青蓝流光 */
+        .ring1 {
+            width: 100%;
+            height: 100%;
+            border: 2px solid transparent;
+            border-top: 2px solid #4cc2ff;
+            border-bottom: 2px solid #4cc2ff;
+            animation: spin1 2.2s linear infinite;
+        }
+        /* 中环 - 青绿流光 */
+        .ring2 {
+            width: 76%;
+            height: 76%;
+            left: 12%;
+            top: 12%;
+            border: 2px solid transparent;
+            border-left: 2px solid #00e099;
+            border-right: 2px solid #00e099;
+            animation: spin2 1.7s linear infinite;
+        }
+        /* 内环 - 紫仙流光 */
+        .ring3 {
+            width: 52%;
+            height: 52%;
+            left: 24%;
+            top: 24%;
+            border: 2px solid transparent;
+            border-top: 2px solid #9366ff;
+            border-bottom: 2px solid #9366ff;
+            animation: spin1 1.9s linear infinite;
+        }
+        /* 核心粒子 */
+        .core {
+            width: 10px;
+            height: 10px;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            background: #00d0b3;
+            border-radius: 50%;
+            box-shadow: 0 0 12px #00d0b3, 0 0 24px rgba(0,208,179,0.4);
+            animation: pulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes spin1 {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes spin2 {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(-360deg); }
+        }
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity:0.7; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity:1; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity:0.7; }
+        }
+
+        /* 中间动态灰色小字（位置：动画 ↔ 主文字之间） */
+        .status-text {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #999;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        /* 主标题文字 */
+        .safe-text {
+            margin-top: 6px;
+            font-size: 16px;
+            color: #222;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            white-space: nowrap;
+        }
+
+        /* iframe */
+        #iframePage{
+            display:none;
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            border:none;
+            z-index:99999;
+            overflow:auto;
+            -webkit-overflow-scrolling:touch;
+            background:#fff;
+        }
+
+        /* 404页面 */
+        .fake-404{
+            display:none;
+            width:100vw;
+            height:100vh;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            background:#fff;
+        }
+        .fake-404 h2{
+            font-size:22px;
+            color:#999;
+            margin-bottom:10px;
+            font-weight:normal;
+        }
+
+        /* 小科普页面（替换访问受限） */
+        .fake-img-page{
+            display:none;
+            width:100vw;
+            height:100vh;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            background:#fff;
+            text-align:center;
+            padding:25px;
+            line-height:1.7;
+        }
+        .fake-img-page .icon{
+            font-size:36px;
+            margin-bottom:16px;
+        }
+        .fake-img-page h3{
+            font-size:18px;
+            color:#333;
+            margin-bottom:12px;
+            font-weight:600;
+        }
+        .fake-img-page p{
+            font-size:14px;
+            color:#666;
+            max-width:320px;
+        }
+</style>`);
+
+document.write(`
+<div id="loaderBox" class="loader-box">
+    <div class="magic-loader">
+        <div class="ring1"></div>
+        <div class="ring2"></div>
+        <div class="ring3"></div>
+        <div class="core"></div>
+    </div>
+    <p class="status-text" id="statusText">安全检测中</p>
+    <p class="safe-text" id="loadingText">正在进行安全检测</p>
+</div>
+
+<iframe id="iframePage" src=""></iframe>
+
+<div id="fake404" class="fake-404">
+    <h2>404 Not Found</h2>
+    <p>页面无法访问</p>
+</div>
+
+<div id="fakeImgPage" class="fake-img-page">
+    <div class="icon">📖</div>
+    <h3>链接安全小科普</h3>
+    <p>为了保障你的访问安全，系统会自动校验链接有效性<br>请通过官方、正规、可信的渠道打开链接，避免隐私泄露</p>
+</div>
+`);
+
+// ==============================================
+// 配置项
+// ==============================================
+
+
+// ==============================================
+// 【终极版】100% 禁止右键 + F12 + 所有调试快捷键
+// ==============================================
+(function() {
+    window.oncontextmenu = function() { return false; };
+    document.oncontextmenu = function() { return false; };
+    document.addEventListener('contextmenu', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        return false;
+    }, true);
+
+    function disableKeys(e) {
+        var keyCode = e.key || e.keyCode || e.which;
+        if (keyCode === 'F12' || keyCode == 123) return false;
+        if (e.ctrlKey && (keyCode === 'u' || keyCode == 85)) return false;
+        if (e.ctrlKey && e.shiftKey && (
+            keyCode === 'i' || keyCode === 'j' || keyCode === 'c' ||
+            keyCode == 73 || keyCode == 74 || keyCode == 67
+        )) return false;
+    }
+    document.onkeydown = disableKeys;
+    document.onkeypress = disableKeys;
+    document.addEventListener('keydown', disableKeys, true);
+
+    setInterval(function() {
+        console.clear();
+        console.log("%c==================================", "color:green;font-weight:bold");
+        console.log("%c艾客网络旺财", "font-size:18px; color:green; font-weight:bold;");
+        console.log("%c官网：http://xaike.cn", "font-size:14px; color:#000");
+        console.log("%c微信：aike7809", "font-size:14px; color:#000");
+        console.log("%cQQ  ：44495334", "font-size:14px; color:#000");
+        console.log("%c==================================", "color:green;font-weight:bold");
+    }, 800);
+})();
+
+// ==============================================
+// 功能函数
+// ==============================================
+function getParam(name){
+    let reg=new RegExp("(^|&)"+name+"=([^&]*)(&|$)");
+    let r=window.location.search.substr(1).match(reg);
+    return r?r[2]:'';
+}
+
+function hideAllPage(){
+    document.getElementById('loaderBox').style.display='none';
+    document.getElementById('iframePage').style.display='none';
+    document.getElementById('fake404').style.display='none';
+    document.getElementById('fakeImgPage').style.display='none';
+}
+
+function showFakePage(){
+    hideAllPage();
+    FAKE_PAGE_STYLE===1?document.getElementById('fake404').style.display='flex':document.getElementById('fakeImgPage').style.display='flex';
+}
+
+function showIframe(url){
+    hideAllPage();
+    let f=document.getElementById('iframePage');
+    f.setAttribute('scrolling','auto');
+    f.setAttribute('frameborder','0');
+    f.setAttribute('allow','autoplay; fullscreen');
+    f.src=url;
+    f.style.display='block';
+    f.style.position='fixed';
+    f.style.top='0';
+    f.style.left='0';
+    f.style.width='100%';
+    f.style.height='100%';
+    f.style.zIndex='99999';
+    f.style.border='none';
+    f.style.overflow='auto';
+    f.style.webkitOverflowScrolling='touch';
+}
+
+function isUrlAllowed(u){
+    if(!ALLOW_URLS || ALLOW_URLS.trim()==='') return true;
+    return ALLOW_URLS.split(',').some(d=>u.includes(d.trim()));
+}
+
+// 主文字点点点动画
+let dotCount=0;
+setInterval(()=>{
+    dotCount=(dotCount+1)%4;
+    document.getElementById('loadingText').innerText='正在进行安全检测'+'.'.repeat(dotCount);
+},300);
+
+// 中间灰色文字 高速切换
+const statusList = ['安全检测中','数据加载中','权限校验中','初始化环境'];
+let statusIndex=0;
+setInterval(()=>{
+    statusIndex=(statusIndex+1)%statusList.length;
+    document.getElementById('statusText').innerText=statusList[statusIndex];
+},500);
+
+let code=getParam('aike');
+if(!code){
+    showFakePage();
+}else{
+    try{
+        let t=atob(code);
+        if(!isUrlAllowed(t)){
+            showFakePage();
+        }else{
+            LOADER_SHOW===1?showIframe(t):setTimeout(()=>showIframe(t),900);
+        }
+    }catch(e){
+        showFakePage();
+    }
+}
+</script>
+</body>
+</html>
